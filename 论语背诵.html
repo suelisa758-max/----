@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>论语背诵 · 默写助手</title>
+<style>
+  :root{
+    --paper:#f5efe2;
+    --paper-2:#efe7d3;
+    --ink:#2b2620;
+    --ink-soft:#6b6257;
+    --accent:#b03a2e;
+    --accent-dark:#8f2f25;
+    --line:#d9cdb4;
+    --ok:#2e7d4f;
+    --ok-bg:#e6f2ea;
+    --bad:#b03a2e;
+    --bad-bg:#fbe9e6;
+    --card:#fffdf7;
+    --shadow:0 2px 14px rgba(80,60,30,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #fbf6ea 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #f3ead8 0%, transparent 55%),
+      var(--paper);
+    min-height:100vh;
+  }
+  .serif{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;}
+
+  header{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;gap:18px;
+    padding:14px 22px;
+    background:rgba(245,239,226,.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{font-size:20px;font-weight:700;letter-spacing:1px;white-space:nowrap;}
+  .brand .sub{font-size:12px;color:var(--ink-soft);font-weight:400;margin-left:8px;letter-spacing:0;}
+  .tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;}
+  .tabs button{
+    border:1px solid transparent;background:transparent;cursor:pointer;
+    padding:8px 14px;border-radius:999px;font-size:14px;color:var(--ink-soft);
+    transition:.15s;
+  }
+  .tabs button:hover{color:var(--ink);background:#efe7d3;}
+  .tabs button.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(176,58,46,.35);}
+  .header-btn{
+    border:1px solid var(--line);background:#fffdf7;cursor:pointer;
+    padding:8px 14px;border-radius:999px;font-size:13px;color:var(--ink-soft);
+  }
+  .header-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  main{max-width:940px;margin:0 auto;padding:26px 18px 60px;}
+  .tab{display:none;}
+  .tab.active{display:block;}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:24px 26px;
+  }
+  .hint{color:var(--ink-soft);font-size:13px;margin:2px 2px 16px;}
+
+  /* ---- 原文 ---- */
+  .passage-nav{display:flex;align-items:center;gap:12px;justify-content:space-between;}
+  .passage-nav button{
+    border:1px solid var(--line);background:#fff;cursor:pointer;border-radius:10px;
+    padding:9px 16px;font-size:14px;color:var(--ink);white-space:nowrap;
+  }
+  .passage-nav button:hover{border-color:var(--accent);color:var(--accent);}
+  .passage-nav button:disabled{opacity:.35;cursor:default;}
+  .passage-meta{text-align:center;flex:1;}
+  .chapter{font-size:13px;color:var(--accent);letter-spacing:2px;}
+  .ptitle{font-size:19px;font-weight:700;margin-top:2px;}
+  .passage-pos{text-align:center;color:var(--ink-soft);font-size:12px;margin:10px 0 4px;}
+  .origin-text{
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    font-size:19px;line-height:2.05;letter-spacing:.5px;text-align:justify;
+    padding:18px 6px;transition:.2s;
+  }
+  .origin-text.blur{filter:blur(7px);color:transparent;text-shadow:0 0 12px rgba(43,38,32,.5);}
+  .toolbar{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  .toolbar button{
+    border:1px solid var(--line);background:#fff;cursor:pointer;border-radius:10px;
+    padding:9px 18px;font-size:14px;color:var(--ink);
+  }
+  .toolbar button:hover{border-color:var(--accent);color:var(--accent);}
+  .toolbar button.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .toolbar button.primary:hover{background:var(--accent-dark);color:#fff;}
+  .passage-dots{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer;transition:.15s;border:none;padding:0;}
+  .dot.active{background:var(--accent);transform:scale(1.25);}
+
+  /* ---- 选段 chips ---- */
+  .passage-selector{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+  .chip{
+    border:1px solid var(--line);background:#fff;cursor:pointer;border-radius:10px;
+    padding:7px 11px;font-size:13px;color:var(--ink-soft);
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent);}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .stats{color:var(--ink-soft);font-size:13px;margin:8px 2px 18px;}
+
+  /* ---- 填空 ---- */
+  .exercise{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:20px 22px;}
+  .ex-line{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;}
+  .ex-line + .ex-line{border-top:1px dashed var(--line);}
+  .ex-label{
+    flex:0 0 auto;width:46px;text-align:center;font-size:12px;color:#fff;
+    background:var(--ink-soft);border-radius:8px;padding:4px 0;margin-top:4px;
+  }
+  .ex-label.top{background:var(--accent);}
+  .ex-text{
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    font-size:18px;line-height:1.9;color:var(--ink);
+  }
+  .ex-blank{flex:1;font-size:18px;line-height:1.9;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;}
+  .clause-tag{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;color:var(--ink);white-space:nowrap;}
+  .blank-input{
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    font-size:18px;line-height:1.9;min-width:220px;flex:1;border:none;border-bottom:2px dashed var(--accent);
+    background:transparent;color:var(--ink);padding:2px 6px;outline:none;
+  }
+  .blank-input:focus{border-bottom-color:var(--accent-dark);background:rgba(255,255,255,.5);}
+  .blank-input:disabled{color:var(--ink);border-bottom-style:solid;}
+  .ex-blank.ok .blank-input{border-bottom-color:var(--ok);background:var(--ok-bg);}
+  .ex-blank.bad .blank-input{border-bottom-color:var(--bad);background:var(--bad-bg);}
+  .result{font-size:14px;margin-top:14px;padding:10px 14px;border-radius:10px;display:none;}
+  .result.show{display:block;}
+  .result.ok-text{color:var(--ok);background:var(--ok-bg);}
+  .result.bad-text{color:var(--bad);background:var(--bad-bg);}
+  .chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink-soft);cursor:pointer;}
+
+  /* ---- 全文 ---- */
+  .full-list{max-height:62vh;overflow:auto;padding-right:4px;}
+  .full-item{display:flex;align-items:baseline;gap:8px;padding:9px 6px;border-bottom:1px dashed var(--line);flex-wrap:wrap;}
+  .full-num{flex:0 0 auto;color:var(--ink-soft);font-size:12px;min-width:26px;text-align:right;}
+  .full-input{
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    font-size:17px;line-height:1.8;min-width:200px;flex:1;border:none;border-bottom:2px dashed var(--accent);
+    background:transparent;color:var(--ink);padding:2px 6px;outline:none;
+  }
+  .full-input:focus{background:rgba(255,255,255,.6);}
+  .full-input:disabled{border-bottom-style:solid;}
+  .full-correct{font-size:14px;color:var(--bad);}
+  .full-item.ok .full-input{border-bottom-color:var(--ok);background:var(--ok-bg);}
+  .full-item.bad .full-input{border-bottom-color:var(--bad);background:var(--bad-bg);}
+  .badge-wrong{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 7px;}
+  .empty{color:var(--ink-soft);text-align:center;padding:30px 0;}
+
+  /* ---- modal ---- */
+  .modal{position:fixed;inset:0;background:rgba(40,30,20,.4);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .modal.hidden{display:none;}
+  .modal-box{background:var(--card);border:1px solid var(--line);border-radius:16px;width:min(620px,100%);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25);}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);font-weight:700;}
+  .modal-head button{border:none;background:none;cursor:pointer;font-size:18px;color:var(--ink-soft);}
+  .modal-body{padding:16px 20px;overflow:auto;}
+  .modal-body h3{font-size:14px;color:var(--accent);margin:14px 0 6px;border-left:3px solid var(--accent);padding-left:8px;}
+  .modal-body h3:first-child{margin-top:0;}
+  .mb-passage{font-size:13px;color:var(--ink-soft);margin-top:8px;}
+  .modal-body ul{margin:4px 0 0;padding-left:22px;}
+  .modal-body li{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:15px;line-height:1.9;padding:2px 0;}
+  .mb-count{color:var(--accent);font-size:12px;margin-left:6px;}
+  .modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;}
+  .modal-foot button{border:1px solid var(--line);background:#fff;cursor:pointer;border-radius:10px;padding:8px 14px;font-size:13px;color:var(--bad);}
+  .modal-foot button:hover{border-color:var(--bad);}
+
+  @media(max-width:560px){
+    header{flex-wrap:wrap;gap:10px;}
+    .origin-text{font-size:17px;}
+    .ex-text,.blank-input,.clause-tag{font-size:16px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">论语背诵<span class="sub">默写助手 · 共10段</span></div>
+  <nav class="tabs">
+    <button data-tab="read" class="active">① 原文诵读</button>
+    <button data-tab="fill">② 默写填空</button>
+    <button data-tab="full">③ 全文默写</button>
+  </nav>
+  <button class="header-btn" id="mistakeBookBtn">📖 错题本</button>
+</header>
+
+<main>
+  <!-- ① 原文 -->
+  <section id="tab-read" class="tab active">
+    <div class="card">
+      <div class="passage-nav">
+        <button id="readPrev">‹ 上一段</button>
+        <div class="passage-meta">
+          <div class="chapter" id="readChapter"></div>
+          <div class="ptitle serif" id="readTitle"></div>
+        </div>
+        <button id="readNext">下一段 ›</button>
+      </div>
+      <div class="passage-pos" id="readPos"></div>
+      <div class="origin-text" id="readText"></div>
+      <div class="toolbar">
+        <button id="readToggle">🙈 隐藏原文（背诵）</button>
+      </div>
+    </div>
+    <div class="passage-dots" id="readDots"></div>
+  </section>
+
+  <!-- ② 默写填空 -->
+  <section id="tab-fill" class="tab">
+    <div class="card">
+      <div class="hint">给出上句或下句，补出相邻的一句。提交后答错的句子会自动标红并显示正确答案，并记入错题本。</div>
+      <div class="passage-selector" id="fillSelector"></div>
+      <div class="stats" id="fillStats"></div>
+      <div class="exercise" id="fillExercise"></div>
+      <div class="toolbar">
+        <label class="chk"><input type="checkbox" id="fillWrongOnly"> 只练错题</label>
+        <button id="fillSubmit" class="primary">提交</button>
+        <button id="fillNext">换一题</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 全文默写 -->
+  <section id="tab-full" class="tab">
+    <div class="card">
+      <div class="hint">按句逗分段，一句一空，把整段默写出来。提交后自动对照，答错的句子记入错题本。</div>
+      <div class="passage-selector" id="fullSelector"></div>
+      <div class="stats" id="fullStats"></div>
+      <div class="full-list" id="fullList"></div>
+      <div class="toolbar">
+        <button id="fullToggle">只看错题</button>
+        <button id="fullSubmit" class="primary">提交</button>
+        <button id="fullReset">重默</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head"><span>错题本</span><button id="modalClose">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot"><button id="clearMemory">清空全部记忆</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ===================== 数据 ===================== */
+const PASSAGES = [
+  { chapter:"先进第十一", title:"子路问闻斯行诸",
+    text:"子路问：“闻斯行诸？”子曰：“有父兄在，如之何闻斯行之？”冉有问：“闻斯行诸？”子曰：“闻斯行之。”公西华曰：“由也问闻斯行诸，子曰，‘有父兄在’；求也问闻斯行诸，子曰，‘闻斯行之’。赤也惑，敢问。”子曰：“求也退，故进之；由也兼人，故退之。”" },
+  { chapter:"季氏第十六", title:"君子有三戒",
+    text:"孔子曰：“君子有三戒：少之时，血气未定，戒之在色；及其壮也，血气方刚，戒之在斗；及其老也，血气既衰，戒之在得。”" },
+  { chapter:"阳货第十七", title:"宰我问三年之丧",
+    text:"宰我问：“三年之丧，期已久矣。君子三年不为礼，礼必坏；三年不为乐，乐必崩。旧谷既没，新谷既升，钻燧改火，期可已矣。”子曰：“食夫稻，衣夫锦，于汝安乎？”曰：“安。”“汝安，则为之！夫君子之居丧，食旨不甘，闻乐不乐，居处不安，故不为也。今汝安，则为之。”宰我出，子曰：“予之不仁也！子生三年，然后免于父母之怀。夫三年之丧，天下之通丧也。予也有三年之爱于其父母乎！”" },
+  { chapter:"微子第十八", title:"楚狂接舆",
+    text:"楚狂接舆歌而过孔子曰：“凤兮凤兮！何德之衰？往者不可谏，来者犹可追。已而，已而！今之从政者殆而！”孔子下，欲与之言。趋而避之，不得与之言。" },
+  { chapter:"微子第十八", title:"长沮、桀溺",
+    text:"长沮、桀溺耦而耕，孔子过之，使子路问津焉。长沮曰：“夫执舆者为谁？”子路曰：“为孔丘。”曰：“是鲁孔丘与？”曰：“是也。”曰：“是知津矣。”问于桀溺。桀溺曰：“子为谁？”曰：“为仲由。”曰：“是鲁孔丘之徒与？”对曰：“然。”曰：“滔滔者天下皆是也，而谁以易之？且而与其从辟人之士也，岂若从辟世之士哉？”耰而不辍。子路行以告。夫子怃然曰：“鸟兽不可与同群，吾非斯人之徒与而谁与？天下有道，丘不与易也。”" },
+  { chapter:"微子第十八", title:"子路从而后",
+    text:"子路从而后，遇丈人，以杖和蓧，子路问曰：“子见夫子乎？”丈人曰：“四体不勤，五谷不分，孰为夫子？”植其杖而芸。子路拱而立。止子路宿，杀鸡为黍而食之，见其二子焉。明日，子路行以告，子曰：“隐者也。”使子路反见之。至，则行矣。子路曰：“不仕无义。长幼之节，不可废也；君臣之义，如之何其废之？欲洁其身，而乱大伦。君子之仕也，行其义也，道之不行，已知之矣。”" },
+  { chapter:"子张第十九", title:"子夏之门人问交",
+    text:"子夏之门人问交于子张。子张曰：“子夏云何？”对曰：“子夏曰：‘可者与之，其不可者拒之。’”子张曰：“异乎吾所闻：君子尊贤而容众，嘉善而矜不能。我之大贤与，于人何所不容？我之不贤与，人将拒我，如之何其拒人也？”" },
+  { chapter:"子张第十九", title:"叔孙武叔语大夫",
+    text:"叔孙武叔语大夫于朝曰：“子贡贤于仲尼。”子服景伯以告子贡，子贡曰：“譬之宫墙。赐之墙也及肩，窥见室家之好。夫子之墙数仞，不得其门而入，不见宗庙之美，百官之富。得其门者或寡矣。夫子之云，不亦宜乎！”" },
+  { chapter:"子张第十九", title:"叔孙武叔毁仲尼",
+    text:"叔孙武叔毁仲尼。子贡曰：“无以为也！仲尼不可毁也。他人之贤者，丘陵也，犹可逾也；仲尼，日月也，无得而逾焉。人虽欲自绝，其何伤于日月乎？多见其不知量也。”" },
+  { chapter:"尧曰第二十", title:"尧曰",
+    text:"尧曰：“咨！尔舜！天之历数在尔躬，允执其中。四海困穷，天禄永终。”舜亦以命禹。曰：“予小子履，敢用玄牡，敢昭告于皇皇后帝：有罪不敢赦。帝臣不蔽，简在帝心。朕躬有罪，无以万方；万方有罪，罪在朕躬。”周有大赉，善人是富。“虽有周亲，不如仁人。百姓有过，在予一人。”谨权量，审法度，修废官，四方之政行焉。兴灭国，继绝世，举逸民，天下之民归心焉。" },
+];
+
+/* ===================== 工具 ===================== */
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+// 归一化：去掉引号、空白与标点，只比较汉字，方便输入时不用打标点
+function norm(s){
+  return String(s||'')
+    .replace(/[\s 　“”‘’"'「」『』（）()【】《》]/g,'')
+    .replace(/[，。！？；：、·…—–,.!?;:]/g,'');
+}
+// 把一段原文切成“句逗”小句，每句拆出“曰/问”之类的前缀标签与正文
+function buildClauses(text){
+  const segs = text.split(/[，。！？；]/);
+  const out = [];
+  for(const raw of segs){
+    let seg = raw.replace(/[\s“”‘’"'「」『』]/g,'').trim();
+    if(!seg) continue;
+    let tag = null, content = seg;
+    const m = seg.match(/^(.*?[曰问云告语])\s*[:：]\s*(.*)$/);
+    if(m && m[2] && m[2].trim()){ tag = m[1]; content = m[2].trim(); }
+    out.push({tag, content, display: tag ? (tag + '：' + content) : content});
+  }
+  // 合并“子曰”之类的裸称述动词到下一小句
+  const merged = [];
+  for(let i=0;i<out.length;i++){
+    const c = out[i];
+    if(!c.tag && /^[^：]{0,6}曰$/.test(c.content) && i+1<out.length && !out[i+1].tag){
+      const n = out[i+1];
+      merged.push({tag:c.content, content:n.content, display:c.content + '：' + n.content});
+      i++;
+    } else {
+      merged.push(c);
+    }
+  }
+  return merged;
+}
+const CLAUSES = PASSAGES.map(p => buildClauses(p.text));
+
+/* ===================== 记忆（localStorage） ===================== */
+const LS_KEY = 'lunyu_memory_v1';
+let memory = { fill:{}, full:{} };
+function loadMemory(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(d && typeof d === 'object'){ memory = Object.assign({fill:{},full:{}}, d); }
+    }
+  }catch(e){ memory = {fill:{},full:{}}; }
+}
+function saveMemory(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(memory)); }catch(e){}
+}
+function record(mode, passIdx, clauseIdx, isCorrect){
+  const p = memory[mode][passIdx] || (memory[mode][passIdx] = {wrong:{}, tries:0, correct:0});
+  p.tries = (p.tries||0) + 1;
+  if(isCorrect){
+    p.correct = (p.correct||0) + 1;
+    if(p.wrong[clauseIdx]){ p.wrong[clauseIdx]--; if(p.wrong[clauseIdx]<=0) delete p.wrong[clauseIdx]; }
+  } else {
+    p.wrong[clauseIdx] = (p.wrong[clauseIdx]||0) + 1;
+  }
+  saveMemory();
+}
+function wrongMapOf(mode, passIdx){
+  return (memory[mode][passIdx] && memory[mode][passIdx].wrong) || {};
+}
+
+/* ===================== 状态 ===================== */
+let readIdx = 0;
+let fillPassage = 0;
+let fillEx = null;      // {passIdx, i, mode}
+let fillSubmitted = false;
+let fullPassage = 0;
+let fullWrongOnly = false;
+let fullChecked = false;
+
+/* ===================== DOM 引用 ===================== */
+const $ = id => document.getElementById(id);
+
+/* ===================== ① 原文 ===================== */
+function renderRead(){
+  const p = PASSAGES[readIdx];
+  $('readChapter').textContent = p.chapter;
+  $('readTitle').textContent = p.title;
+  $('readPos').textContent = '第 ' + (readIdx+1) + ' / ' + PASSAGES.length + ' 段';
+  $('readText').textContent = p.text;
+  $('readText').classList.remove('blur');
+  $('readToggle').textContent = '🙈 隐藏原文（背诵）';
+  $('readPrev').disabled = readIdx === 0;
+  $('readNext').disabled = readIdx === PASSAGES.length - 1;
+  const dots = $('readDots');
+  dots.innerHTML = '';
+  PASSAGES.forEach((_, i)=>{
+    const b = document.createElement('button');
+    b.className = 'dot' + (i===readIdx ? ' active' : '');
+    b.title = PASSAGES[i].title;
+    b.onclick = ()=>{ readIdx = i; renderRead(); };
+    dots.appendChild(b);
+  });
+}
+$('readPrev').onclick = ()=>{ if(readIdx>0){ readIdx--; renderRead(); } };
+$('readNext').onclick = ()=>{ if(readIdx<PASSAGES.length-1){ readIdx++; renderRead(); } };
+$('readToggle').onclick = ()=>{
+  const t = $('readText');
+  const hidden = t.classList.toggle('blur');
+  $('readToggle').textContent = hidden ? '👁 显示原文' : '🙈 隐藏原文（背诵）';
+};
+
+/* ===================== 选段 chips ===================== */
+function buildSelector(el, current, onPick){
+  el.innerHTML = '';
+  PASSAGES.forEach((p,i)=>{
+    const b = document.createElement('button');
+    b.className = 'chip' + (i===current ? ' active' : '');
+    b.textContent = p.chapter.replace(/(第十[一二三四五六七八九]|第[一二三四五六七八九十]+)/,'') + '·' + p.title;
+    b.onclick = ()=>{ onPick(i); };
+    el.appendChild(b);
+  });
+}
+function refreshSelectorActive(el, current){
+  [...el.children].forEach((c,i)=> c.classList.toggle('active', i===current));
+}
+
+/* ===================== ② 默写填空 ===================== */
+function genFill(passIdx, wrongOnly){
+  const cls = CLAUSES[passIdx];
+  const n = cls.length;
+  let cands = [];
+  for(let i=0;i<n;i++){
+    if(i>=1) cands.push({i, mode:'下句'});
+    if(i<=n-2) cands.push({i, mode:'上句'});
+  }
+  if(wrongOnly){
+    const wm = wrongMapOf('fill', passIdx);
+    const wc = cands.filter(c => wm[c.i]);
+    if(wc.length) cands = wc;
+  }
+  if(!cands.length) return null;
+  const pick = cands[Math.floor(Math.random()*cands.length)];
+  return { passIdx, i:pick.i, mode:pick.mode };
+}
+
+function renderFill(){
+  const cls = CLAUSES[fillPassage];
+  const wrongOnly = $('fillWrongOnly').checked;
+  fillEx = genFill(fillPassage, wrongOnly);
+  fillSubmitted = false;
+  const wm = wrongMapOf('fill', fillPassage);
+  const p = memory.fill[fillPassage];
+  $('fillStats').textContent = '本段共 ' + cls.length + ' 句 · 已练习 ' + (p?p.tries:0) + ' 次 · 错题 ' + Object.keys(wm).length + ' 句';
+  const ex = $('fillExercise');
+  if(!fillEx){
+    ex.innerHTML = '<div class="empty">本段暂无错题（或句子过少），取消“只练错题”即可随机出题。</div>';
+    return;
+  }
+  const target = cls[fillEx.i];
+  const ctxIdx = fillEx.mode === '下句' ? fillEx.i - 1 : fillEx.i + 1;
+  const ctx = cls[ctxIdx];
+  const tagHtml = target.tag ? '<span class="clause-tag">' + esc(target.tag) + '：</span>' : '';
+
+  function line(label, isBlank){
+    const clsName = 'ex-label' + (label==='上句' ? ' top' : '');
+    const labelHtml = '<span class="' + clsName + '">' + label + '</span>';
+    const bodyHtml = isBlank
+      ? '<span class="ex-blank" id="fillBlank">' + tagHtml + '<input class="blank-input" id="fillInput" autocomplete="off" placeholder="填写' + label + '……"></span>'
+      : '<span class="ex-text serif">' + esc(ctx.display) + '</span>';
+    return '<div class="ex-line">' + labelHtml + bodyHtml + '</div>';
+  }
+  // 上句在前、下句在后
+  let html = '';
+  if(fillEx.mode === '下句'){
+    html = line('上句', false) + line('下句', true);
+  } else {
+    html = line('上句', true) + line('下句', false);
+  }
+  html += '<div class="result" id="fillResult"></div>';
+  ex.innerHTML = html;
+
+  const input = $('fillInput');
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') submitFill(); });
+  input.focus();
+}
+
+function submitFill(){
+  if(!fillEx || fillSubmitted) return;
+  const cls = CLAUSES[fillEx.passIdx];
+  const c = cls[fillEx.i];
+  const input = $('fillInput');
+  if(!input) return;
+  const ok = norm(input.value) === norm(c.content);
+  input.disabled = true;
+  const blank = $('fillBlank');
+  const res = $('fillResult');
+  if(ok){
+    blank.classList.add('ok');
+    res.textContent = '✓ 正确！';
+    res.className = 'result show ok-text';
+    record('fill', fillEx.passIdx, fillEx.i, true);
+  } else {
+    blank.classList.add('bad');
+    res.textContent = '✗ 错误，应为：' + c.content;
+    res.className = 'result show bad-text';
+    record('fill', fillEx.passIdx, fillEx.i, false);
+  }
+  fillSubmitted = true;
+  renderFillStatsOnly();
+}
+
+function renderFillStatsOnly(){
+  const cls = CLAUSES[fillPassage];
+  const wm = wrongMapOf('fill', fillPassage);
+  const p = memory.fill[fillPassage];
+  $('fillStats').textContent = '本段共 ' + cls.length + ' 句 · 已练习 ' + (p?p.tries:0) + ' 次 · 错题 ' + Object.keys(wm).length + ' 句';
+}
+
+/* ===================== ③ 全文默写 ===================== */
+function renderFull(){
+  const cls = CLAUSES[fullPassage];
+  const wm = wrongMapOf('full', fullPassage);
+  fullChecked = false;
+  $('fullStats').textContent = '本段共 ' + cls.length + ' 句 · 错题 ' + Object.keys(wm).length + ' 句';
+  let html = '';
+  cls.forEach((c,i)=>{
+    const marked = !!wm[i];
+    if(fullWrongOnly && !marked) return;
+    const tagHtml = c.tag ? '<span class="clause-tag">' + esc(c.tag) + '：</span>' : '';
+    html += '<div class="full-item" data-i="' + i + '">'
+          +   '<span class="full-num">' + (i+1) + '</span>'
+          +   tagHtml
+          +   '<input class="full-input" data-i="' + i + '" autocomplete="off" placeholder="……">'
+          +   '<span class="full-correct"></span>'
+          +   (marked ? '<span class="badge-wrong">错</span>' : '')
+          + '</div>';
+  });
+  if(!html) html = '<div class="empty">本段暂无错题，先完整默写一遍吧。</div>';
+  $('fullList').innerHTML = html;
+  $('fullToggle').textContent = fullWrongOnly ? '显示全部' : '只看错题';
+  const inputs = $('fullList').querySelectorAll('.full-input');
+  inputs.forEach(inp=>{
+    inp.addEventListener('keydown', e=>{
+      if(e.key==='Enter'){
+        e.preventDefault();
+        const next = [...$('fullList').querySelectorAll('.full-input')];
+        const idx = next.indexOf(inp);
+        if(idx>=0 && idx<next.length-1) next[idx+1].focus();
+      }
+    });
+  });
+}
+
+function submitFull(){
+  if(fullChecked) return;
+  const cls = CLAUSES[fullPassage];
+  const inputs = $('fullList').querySelectorAll('.full-input');
+  inputs.forEach(inp=>{
+    const i = +inp.dataset.i;
+    const c = cls[i];
+    if(!c) return;
+    const ok = norm(inp.value) === norm(c.content);
+    inp.disabled = true;
+    const cell = inp.closest('.full-item');
+    const correctEl = cell.querySelector('.full-correct');
+    if(ok){
+      cell.classList.add('ok');
+      correctEl.textContent = '';
+      record('full', fullPassage, i, true);
+    } else {
+      cell.classList.add('bad');
+      correctEl.textContent = '✗ 应为：' + c.content;
+      record('full', fullPassage, i, false);
+    }
+  });
+  fullChecked = true;
+  $('fullStats').textContent = '本段共 ' + cls.length + ' 句 · 错题 ' + Object.keys(wrongMapOf('full', fullPassage)).length + ' 句';
+}
+
+/* ===================== 错题本 ===================== */
+function renderMistakeBook(){
+  let html = '';
+  [['fill','默写填空'],['full','全文默写']].forEach(([mode,label])=>{
+    const mp = memory[mode];
+    const pkeys = Object.keys(mp);
+    let any = false;
+    pkeys.forEach(pk=>{
+      const p = PASSAGES[+pk];
+      const wm = mp[pk].wrong || {};
+      const wkeys = Object.keys(wm);
+      if(!wkeys.length) return;
+      if(!any){ html += '<h3>' + label + '</h3>'; any = true; }
+      html += '<div class="mb-passage">' + esc(p.chapter + ' · ' + p.title) + '</div><ul>';
+      wkeys.forEach(ci=>{
+        const c = CLAUSES[+pk][+ci];
+        if(!c) return;
+        html += '<li>' + esc(c.display) + '<span class="mb-count">×' + wm[ci] + '</span></li>';
+      });
+      html += '</ul>';
+    });
+  });
+  if(!html) html = '<div class="empty">暂无错题记录。开始练习后，答错的句子会自动收录到这里。</div>';
+  $('modalBody').innerHTML = html;
+}
+$('mistakeBookBtn').onclick = ()=>{ renderMistakeBook(); $('modal').classList.remove('hidden'); };
+$('modalClose').onclick = ()=> $('modal').classList.add('hidden');
+$('modal').addEventListener('click', e=>{ if(e.target === $('modal')) $('modal').classList.add('hidden'); });
+$('clearMemory').onclick = ()=>{
+  if(confirm('确定清空全部记忆（错题记录）吗？')){
+    memory = { fill:{}, full:{} };
+    saveMemory();
+    renderMistakeBook();
+    renderFill(); renderFull(); renderFillStatsOnly();
+  }
+};
+
+/* ===================== 事件绑定 ===================== */
+$('fillSelector').addEventListener('click', e=>{
+  const b = e.target.closest('.chip'); if(!b) return;
+  fillPassage = [...$('fillSelector').children].indexOf(b);
+  refreshSelectorActive($('fillSelector'), fillPassage);
+  renderFill();
+});
+$('fillWrongOnly').addEventListener('change', renderFill);
+$('fillSubmit').onclick = submitFill;
+$('fillNext').onclick = renderFill;
+
+$('fullSelector').addEventListener('click', e=>{
+  const b = e.target.closest('.chip'); if(!b) return;
+  fullPassage = [...$('fullSelector').children].indexOf(b);
+  refreshSelectorActive($('fullSelector'), fullPassage);
+  renderFull();
+});
+$('fullToggle').onclick = ()=>{ fullWrongOnly = !fullWrongOnly; renderFull(); };
+$('fullSubmit').onclick = submitFull;
+$('fullReset').onclick = renderFull;
+
+/* tab 切换 */
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab').forEach(s=>s.classList.remove('active'));
+    $('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* 键盘：原文左右翻页 */
+document.addEventListener('keydown', e=>{
+  if($('tab-read').classList.contains('active')){
+    if(e.key==='ArrowLeft'){ if(readIdx>0){ readIdx--; renderRead(); } }
+    if(e.key==='ArrowRight'){ if(readIdx<PASSAGES.length-1){ readIdx++; renderRead(); } }
+  }
+});
+
+/* ===================== 初始化 ===================== */
+loadMemory();
+renderRead();
+buildSelector($('fillSelector'), fillPassage, (i)=>{ fillPassage=i; refreshSelectorActive($('fillSelector'), fillPassage); renderFill(); });
+buildSelector($('fullSelector'), fullPassage, (i)=>{ fullPassage=i; refreshSelectorActive($('fullSelector'), fullPassage); renderFull(); });
+renderFill();
+renderFull();
+</script>
+</body>
+</html>
